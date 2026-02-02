@@ -1,0 +1,126 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ISS Standalone Cinematic Mission Control</title>
+<style>
+html,body { margin:0; padding:0; background:black; overflow:hidden; font-family:Arial,sans-serif; }
+canvas { display:block; }
+#hud {
+ position:fixed; top:12px; left:12px;
+ color:#00ffff; background:rgba(0,0,0,0.65);
+ padding:12px; border-radius:10px;
+ box-shadow:0 0 18px rgba(0,255,255,0.5);
+ font-size:13px;
+}
+#controls {
+ position:fixed; bottom:12px; left:12px;
+ background:rgba(0,0,0,0.6);
+ padding:10px; border-radius:10px; color:white;
+}
+button {
+ background:#00ffff; border:none; padding:6px 10px;
+ border-radius:6px; cursor:pointer; margin:3px;
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"></div>
+<div id="controls">
+<button onclick="paused=!paused">Pause</button>
+<button onclick="speed*=1.5">Speed +</button>
+<button onclick="speed/=1.5">Speed -</button>
+</div>
+
+<script>
+/* ==========================================
+   FULLY STANDALONE CINEMATIC VERSION
+   NO INTERNET | SINGLE HTML FILE
+   ========================================== */
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+let paused=false;
+let speed=1;
+
+/* Starfield */
+let stars=[];
+for(let i=0;i<800;i++){
+ stars.push({
+  x:Math.random()*canvas.width,
+  y:Math.random()*canvas.height,
+  r:Math.random()*1.5
+ });
+}
+
+/* Orbit parameters */
+const earthRadius=160;
+const issAltitude=110;
+const inclination=51.6*Math.PI/180;
+let angle=0;
+
+/* HUD */
+const hud=document.getElementById("hud");
+
+function drawStars(){
+ ctx.fillStyle="white";
+ stars.forEach(s=>{
+  ctx.beginPath();
+  ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+  ctx.fill();
+ });
+}
+
+function drawEarth(){
+ ctx.save();
+ ctx.translate(canvas.width/2,canvas.height/2);
+ ctx.fillStyle="#0033aa";
+ ctx.beginPath();
+ ctx.arc(0,0,earthRadius,0,Math.PI*2);
+ ctx.fill();
+ ctx.strokeStyle="#00aaff";
+ ctx.stroke();
+ ctx.restore();
+}
+
+function drawISS(x,y){
+ ctx.fillStyle="#ff3333";
+ ctx.beginPath();
+ ctx.arc(x,y,4,0,Math.PI*2);
+ ctx.fill();
+}
+
+function update(){
+ if(!paused) angle+=0.01*speed;
+
+ let lat=Math.sin(angle)*51.6;
+ let lon=((angle*180/Math.PI)%360)-180;
+
+ hud.innerHTML=
+ "<b>ISS OFFLINE SIM</b><br>"+
+ "Lat: "+lat.toFixed(2)+"°<br>"+
+ "Lon: "+lon.toFixed(2)+"°<br>"+
+ "Alt: 420 km<br>"+
+ "Speed: "+speed.toFixed(2)+"x";
+
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ drawStars();
+ drawEarth();
+
+ let x=canvas.width/2 + Math.cos(angle)* (earthRadius+issAltitude);
+ let y=canvas.height/2 + Math.sin(angle)* Math.sin(inclination)* (earthRadius+issAltitude);
+
+ drawISS(x,y);
+
+ requestAnimationFrame(update);
+}
+
+update();
+</script>
+</body>
+</html>
